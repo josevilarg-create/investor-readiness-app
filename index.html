@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Investor Readiness Scorecard (IRSc)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --bg: #0b1020;
+      --surface: #121831;
+      --surface-2: #0e1530;
+      --muted: #9fb0d3;
+      --text: #eaf1ff;
+      --brand: #5aa2ff;
+      --brand-2:#8ad3ff;
+      --ok:#22c55e;
+      --warn:#f59e0b;
+      --bad:#ef4444;
+      --accent: #7c9cff;
+      --ring: rgba(122, 168, 255, .45);
+      --card: #101730;
+      --chip: #172246;
+      --chip-border:#2a3a6d;
+    }
+    * { box-sizing: border-box }
+    html, body { height:100% }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Inter, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background:
+        radial-gradient(1000px 600px at 15% -10%, #173064 0%, transparent 60%),
+        radial-gradient(900px 500px at 100% 0%, #0c1a45 0%, transparent 60%),
+        linear-gradient(180deg, #0a0f21 0%, #0a0f21 100%);
+      background-color: var(--bg);
+    }
+
+    .wrap { max-width: 1100px; margin: 24px auto 72px; padding: 0 20px; }
+
+    header.hero{
+      border: 1px solid #1e2b56;
+      background:
+        radial-gradient(1200px 600px at -10% -10%, rgba(92,158,255,.15), transparent 60%),
+        linear-gradient(145deg, rgba(20,34,72,.9), rgba(13,20,48,.9));
+      padding: 24px;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero h1{ margin:0 0 6px; font-size: clamp(22px, 3vw, 32px); letter-spacing:.2px }
+    .hero p{ margin:0; color: var(--muted); line-height: 1.5 }
+    .meta{
+      margin-top:14px; display:flex; flex-wrap:wrap; gap:12px; align-items:center
+    }
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      background: var(--chip);
+      border:1px solid var(--chip-border);
+      color:#cfe0ff; padding:6px 10px; border-radius:999px; font-size:12px
+    }
+    .pill .dot{ width:8px; height:8px; border-radius:999px; background: var(--brand) }
+    .pill.warn .dot{ background: var(--warn) }
+    .pill.good .dot{ background: var(--ok) }
+
+    .controls{ margin-top:16px; display:flex; flex-wrap:wrap; gap:10px }
+    button, .btn{
+      appearance:none; border:1px solid #263468; cursor:pointer;
+      background: linear-gradient(180deg,#1a2660 0%,#142259 100%);
+      color: #e8f0ff; border-radius: 10px; padding: 10px 14px; font-weight:600;
+      box-shadow: 0 6px 20px rgba(36,67,145,.25), inset 0 1px 0 rgba(255,255,255,.06);
+      transition: transform .05s ease, box-shadow .2s ease, filter .2s ease, border-color .2s ease;
+    }
+    button:hover{ filter: brightness(1.06); box-shadow: 0 10px 28px rgba(36,67,145,.35) }
+    button:active{ transform: translateY(1px) }
+    .btn.secondary{
+      background: linear-gradient(180deg,#172246 0%,#101a3b 100%);
+      color:#ccdaff
+    }
+    .btn.ghost{
+      background: transparent; border-color:#263468; color:#cfe0ff
+    }
+    .btn.success{
+      background: linear-gradient(180deg,#1b6d41 0%,#115c37 100%);
+      border-color:#2d9c66;
+    }
+    .btn.warn{
+      background: linear-gradient(180deg,#7a4b09 0%,#613c08 100%);
+      border-color:#b77718;
+    }
+
+    .layout{ margin-top:20px; display:grid; grid-template-columns: 1fr; gap:16px }
+    @media (min-width: 980px){
+      .layout{ grid-template-columns: 260px 1fr }
+    }
+
+    .sidebar{
+      border:1px solid #1e2b56; background: #0b132e; border-radius: 14px;
+      padding: 12px; position: sticky; top: 16px; height: fit-content;
+    }
+    .step{
+      display:flex; align-items:center; gap:12px;
+      padding:10px 12px; border-radius:10px; color:#cfe0ff; border:1px solid transparent;
+      cursor:pointer; transition: background .2s, border-color .2s;
+    }
+    .step:hover{ background: #141f48 }
+    .step.active{ background: #172355; border-color:#2a3a6d }
+    .step small{ color:#a8bde8 }
+
+    .progress{
+      margin: 12px 12px 18px; height:8px; background:#101a3b; border:1px solid #213266; border-radius:999px;
+      overflow:hidden; position: relative;
+    }
+    .progress > span{ display:block; height:100%; width:0%; background: linear-gradient(90deg, var(--brand), var(--brand-2)); transition: width .3s ease }
+
+    .card{
+      border:1px solid #1e2b56; background: var(--card); border-radius: 14px; padding: 16px;
+      box-shadow: 0 16px 50px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.035);
+    }
+    .card h2{ margin: 4px 0 8px; font-size:20px }
+    .card p.lead{ color: var(--muted); margin-top:0; margin-bottom:12px }
+
+    .qgroup{ display:grid; gap:14px }
+    .question{
+      border:1px solid #233366; border-radius: 12px; overflow:hidden; background: #0d1635;
+    }
+    .qhead{
+      padding: 12px 14px; border-bottom:1px solid #1f2e60; display:flex; align-items:center; gap:8px; justify-content:space-between;
+      background: linear-gradient(180deg,#0e1a42,#0e1739);
+    }
+    .qhead .title{ font-weight:600 }
+    .qhead .area{ font-size:12px; color:#a8bde8; opacity:.9 }
+    .qbody{ padding: 12px; display:grid; gap:8px }
+    .opts{ display:grid; gap:8px }
+    @media (min-width: 640px){
+      .opts{ grid-template-columns: repeat(2, minmax(0,1fr)); }
+    }
+
+    /* Option tiles */
+    .opt{
+      display:flex; gap:10px; align-items:flex-start; padding:12px; border-radius:10px;
+      border:1px solid #273a74; background: #101b42; cursor:pointer;
+      transition: border-color .15s, transform .02s ease;
+    }
+    .opt:hover{ border-color:#3561e2 }
+    .opt input{ margin-top:3px }
+    .opt strong{ display:block }
+    .opt small{ color:#a8bde8 }
+
+    input[type="radio"]{
+      appearance: none; width:18px; height:18px; border:2px solid #2a3a6d; border-radius:999px; position: relative; outline: none; cursor:pointer; background:#0b132e;
+    }
+    input[type="radio"]:checked{
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px var(--ring);
+    }
+    input[type="radio"]:checked::after{
+      content:""; position:absolute; inset:3px; background: var(--brand); border-radius:999px;
+    }
+
+    .nav-actions{ display:flex; justify-content:space-between; gap:10px; margin-top:16px }
+
+    .dash-grid{
+      display:grid; grid-template-columns: 1fr; gap:16px; margin-top: 6px;
+    }
+    @media (min-width: 980px){ .dash-grid{ grid-template-columns: 1.2fr 1fr } }
+
+        /* Gauges grid (new) */
+        .gauge-grid{
+          display:grid; grid-template-columns: 1fr; gap:16px; margin-top:6px;
+        }
+        @media (min-width: 980px){
+          .gauge-grid{ grid-template-columns: repeat(3, minmax(0,1fr)); }
+        }
+        .gauge-grid h3{ margin: 0 0 6px; font-size:16px }
+
+    .summary{
+      display:grid; gap:12px;
+    }
+    .zone{
+      display:flex; align-items:center; gap:12px; padding:12px; border:1px dashed #2a3a6d; border-radius:12px; background:#0d1533;
+    }
+    .badge{
+      padding:6px 10px; border-radius:999px; border:1px solid #2a3a6d; background:#121c44; font-weight:700; letter-spacing:.3px;
+    }
+    .badge.conf{ border-color:#1e764e; background:#0f2e24; color:#a7f3d0 }
+    .badge.prog{ border-color:#7b5a1e; background:#2c2414; color:#fde68a }
+    .badge.emer{ border-color:#7a3d1e; background:#2b1710; color:#fecaca }
+    .badge.foun{ border-color:#7a241e; background:#2b0f10; color:#fecaca }
+
+    .kpis{ display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:10px }
+    .kpi{
+      background:#0e1739; border:1px solid #233366; border-radius:12px; padding:12px;
+      display:flex; align-items:center; justify-content:space-between;
+    }
+    .kpi .v{ font-size:22px; font-weight:800 }
+    .kpi small{ color:#9fb0d3 }
+
+    .area-table{ width:100%; border-collapse: collapse; margin-top:6px; font-size:14px }
+    .area-table th, .area-table td{ padding:10px 8px; border-bottom:1px solid #1f2e60; }
+    .area-table th{ text-align:left; color:#a8bde8; font-weight:600 }
+    .hint{ color:#a8bde8; font-size: 13px }
+
+    .actions{ display:flex; gap:10px; flex-wrap:wrap; margin-top: 8px }
+    .footer-note{ color:#9fb0d3; font-size: 12px; margin-top: 10px }
+
+    .alert{
+      display:none; margin: 10px 0; padding: 10px 12px; border-radius: 10px;
+      border:1px solid #5f1d1d; background:#2a0f10; color:#ffd6d6;
+    }
+
+    .hidden{ display:none !important }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <h1>Investor Readiness Scorecard (IRSc)</h1>
+      <p>
+        Measure your startup’s preparedness across five key areas: <em>Team & Organization</em>, <em>Product & Technology</em>, <em>Market & Traction</em>, <em>Business Model</em>, and <em>Financials</em>.
+        Answer all 38 questions to reveal your Investor Readiness dashboard.
+      </p>
+      <div class="meta">
+        <span class="pill"><span class="dot"></span> Confident Zone: 66–100%</span>
+        <span class="pill warn"><span class="dot"></span> Progressing: 51–65%</span>
+        <span class="pill"><span class="dot" style="background: #ef4444"></span> Emerging: 36–50%</span>
+        <span class="pill"><span class="dot" style="background: #991b1b"></span> Foundation: 0–35%</span>
+      </div>
+      <div class="controls">
+        <button id="toResults" class="btn success">View Results</button>
+        <button id="save" class="btn secondary" title="Saves in your browser">Save progress</button>
+        <button id="reset" class="btn ghost">Reset</button>
+        <button id="print" class="btn">Print / PDF</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="progress"><span id="progressBar"></span></div>
+        <div id="progressText" style="padding: 0 12px 12px; color:#a8bde8; font-size: 13px;">0 / 38 answered</div>
+
+        <div id="steps">
+          <div class="step active" data-step="team">
+            <div style="width:28px;height:28px;border-radius:8px;background:#162350;border:1px solid #2a3a6d;display:grid;place-items:center;">1</div>
+            <div>
+              <div>Team & Organization</div>
+              <small>9 questions</small>
+            </div>
+          </div>
+          <div class="step" data-step="product">
+            <div style="width:28px;height:28px;border-radius:8px;background:#162350;border:1px solid #2a3a6d;display:grid;place-items:center;">2</div>
+            <div>
+              <div>Product & Technology</div>
+              <small>7 questions</small>
+            </div>
+          </div>
+          <div class="step" data-step="market">
+            <div style="width:28px;height:28px;border-radius:8px;background:#162350;border:1px solid #2a3a6d;display:grid;place-items:center;">3</div>
+            <div>
+              <div>Market & Traction</div>
+              <small>8 questions</small>
+            </div>
+          </div>
+          <div class="step" data-step="business">
+            <div style="width:28px;height:28px;border-radius:8px;background:#162350;border:1px solid #2a3a6d;display:grid;place-items:center;">4</div>
+            <div>
+              <div>Business Model</div>
+              <small>6 questions</small>
+            </div>
+          </div>
+          <div class="step" data-step="financials">
+            <div style="width:28px;height:28px;border-radius:8px;background:#162350;border:1px solid #2a3a6d;display:grid;place-items:center;">5</div>
+            <div>
+              <div>Financials</div>
+              <small>8 questions</small>
+            </div>
+          </div>
+          <div class="step" data-step="dashboard">
+            <div style="width:28px;height:28px;border-radius:8px;background:#162350;border:1px solid #2a3a6d;display:grid;place-items:center;">6</div>
+            <div>
+              <div>Results</div>
+              <small>Dashboard</small>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <main>
+        <!-- TEAM & ORG -->
+        <section class="card step-pane" id="step-team">
+          <h2>Team & Organization</h2>
+          <p class="lead">Founding experience, role coverage, governance, and operational maturity.</p>
+          <div class="alert" id="alert-team"></div>
+
+          <div class="qgroup">
+            <!-- 1 -->
+            <div class="question">
+              <div class="qhead"><div class="title">1. How much relevant experience does the founding team have in the industry?</div><div class="area">Team</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q1" value="0"><div><strong>None or <1 year</strong><small>Exploring space, limited context</small></div></label>
+                <label class="opt"><input type="radio" name="q1" value="1"><div><strong>1–2 years</strong><small>Some exposure and contacts</small></div></label>
+                <label class="opt"><input type="radio" name="q1" value="2"><div><strong>3–7 years</strong><small>Good experience (operator/IC roles)</small></div></label>
+                <label class="opt"><input type="radio" name="q1" value="3"><div><strong>8+ years</strong><small>Deep domain expertise & network</small></div></label>
+              </div>
+            </div>
+            <!-- 2 -->
+            <div class="question">
+              <div class="qhead"><div class="title">2. How complete is your founding team?</div><div class="area">Team</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q2" value="0"><div><strong>Solo founder</strong><small>No core functional complementarity</small></div></label>
+                <label class="opt"><input type="radio" name="q2" value="1"><div><strong>2 co-founders</strong><small>Some complementarity</small></div></label>
+                <label class="opt"><input type="radio" name="q2" value="2"><div><strong>3 co-founders</strong><small>Clear complementary roles</small></div></label>
+                <label class="opt"><input type="radio" name="q2" value="3"><div><strong>3+ co-founders + early leaders</strong><small>Robust coverage (tech/product/biz)</small></div></label>
+              </div>
+            </div>
+            <!-- 3 -->
+            <div class="question">
+              <div class="qhead"><div class="title">3. What is the level of commitment of the team?</div><div class="area">Team</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q3" value="0"><div><strong>Part-time / exploratory</strong><small>Side project</small></div></label>
+                <label class="opt"><input type="radio" name="q3" value="1"><div><strong>Mixed commitment</strong><small>Some full-time, some part-time</small></div></label>
+                <label class="opt"><input type="radio" name="q3" value="2"><div><strong>Full-time founders</strong><small>Founders fully focused</small></div></label>
+                <label class="opt"><input type="radio" name="q3" value="3"><div><strong>Entire core team full-time</strong><small>Founders + early team</small></div></label>
+              </div>
+            </div>
+            <!-- 4 -->
+            <div class="question">
+              <div class="qhead"><div class="title">4. Prior leadership or entrepreneurial experience?</div><div class="area">Team</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q4" value="0"><div><strong>None</strong><small>First-time team with no prior leadership</small></div></label>
+                <label class="opt"><input type="radio" name="q4" value="1"><div><strong>Functional leadership</strong><small>Team lead/manager roles</small></div></label>
+                <label class="opt"><input type="radio" name="q4" value="2"><div><strong>Startup exposure</strong><small>Key roles in startups</small></div></label>
+                <label class="opt"><input type="radio" name="q4" value="3"><div><strong>Prior founding/exit</strong><small>Founded, scaled or exited venture</small></div></label>
+              </div>
+            </div>
+            <!-- 5 -->
+            <div class="question">
+              <div class="qhead"><div class="title">5. Coverage of key skills (technical, business, product)?</div><div class="area">Team</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q5" value="0"><div><strong>Gaps in multiple areas</strong><small>Missing critical skills</small></div></label>
+                <label class="opt"><input type="radio" name="q5" value="1"><div><strong>Basic coverage</strong><small>Some gaps remain</small></div></label>
+                <label class="opt"><input type="radio" name="q5" value="2"><div><strong>Good coverage</strong><small>Most skills covered</small></div></label>
+                <label class="opt"><input type="radio" name="q5" value="3"><div><strong>Excellent coverage</strong><small>Strong, complementary skills</small></div></label>
+              </div>
+            </div>
+            <!-- 6 -->
+            <div class="question">
+              <div class="qhead"><div class="title">6. Board / advisors quality?</div><div class="area">Team</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q6" value="0"><div><strong>No advisors</strong><small>No governance</small></div></label>
+                <label class="opt"><input type="radio" name="q6" value="1"><div><strong>Informal advisors</strong><small>Occasional input</small></div></label>
+                <label class="opt"><input type="radio" name="q6" value="2"><div><strong>Active advisors</strong><small>Regular cadence & intros</small></div></label>
+                <label class="opt"><input type="radio" name="q6" value="3"><div><strong>Experienced board</strong><small>Seasoned investors/operators</small></div></label>
+              </div>
+            </div>
+            <!-- 7 -->
+            <div class="question">
+              <div class="qhead"><div class="title">7. Preparedness to scale team (hiring ops)?</div><div class="area">Team</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q7" value="0"><div><strong>Too early</strong><small>No hiring process</small></div></label>
+                <label class="opt"><input type="radio" name="q7" value="1"><div><strong>Ad-hoc</strong><small>Some steps defined</small></div></label>
+                <label class="opt"><input type="radio" name="q7" value="2"><div><strong>Lightweight process</strong><small>Panels, scorecards</small></div></label>
+                <label class="opt"><input type="radio" name="q7" value="3"><div><strong>Scalable recruiting engine</strong><small>ATS, pipeline & onboarding</small></div></label>
+              </div>
+            </div>
+            <!-- 8 -->
+            <div class="question">
+              <div class="qhead"><div class="title">8. Operational systems maturity (process, QA, metrics)?</div><div class="area">Team</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q8" value="0"><div><strong>Manual / chaotic</strong><small>No SOPs or reviews</small></div></label>
+                <label class="opt"><input type="radio" name="q8" value="1"><div><strong>Basic</strong><small>Some SOPs, limited metrics</small></div></label>
+                <label class="opt"><input type="radio" name="q8" value="2"><div><strong>Defined</strong><small>Regular reviews & dashboards</small></div></label>
+                <label class="opt"><input type="radio" name="q8" value="3"><div><strong>Optimized</strong><small>Continuous improvement culture</small></div></label>
+              </div>
+            </div>
+            <!-- 9 -->
+            <div class="question">
+              <div class="qhead"><div class="title">9. Security & compliance maturity?</div><div class="area">Team</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q9" value="0"><div><strong>Minimal</strong><small>Under development</small></div></label>
+                <label class="opt"><input type="radio" name="q9" value="1"><div><strong>Basic policy set</strong><small>Ad-hoc practices</small></div></label>
+                <label class="opt"><input type="radio" name="q9" value="2"><div><strong>Controls in place</strong><small>Audits pending</small></div></label>
+                <label class="opt"><input type="radio" name="q9" value="3"><div><strong>Certified / audited</strong><small>SOC2/ISO/GDPR baked-in</small></div></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="nav-actions">
+            <span></span>
+            <button class="btn" data-next="product">Next: Product & Technology →</button>
+          </div>
+        </section>
+
+        <!-- PRODUCT -->
+        <section class="card step-pane hidden" id="step-product">
+          <h2>Product & Technology</h2>
+          <p class="lead">Stage, differentiation, IP and regulatory readiness.</p>
+          <div class="alert" id="alert-product"></div>
+
+          <div class="qgroup">
+            <!-- 10 -->
+            <div class="question">
+              <div class="qhead"><div class="title">10. What stage is your product/technology at?</div><div class="area">Product</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q10" value="0"><div><strong>Concept</strong><small>Validating problem/solution</small></div></label>
+                <label class="opt"><input type="radio" name="q10" value="1"><div><strong>Prototype</strong><small>Alpha, internal tests</small></div></label>
+                <label class="opt"><input type="radio" name="q10" value="2"><div><strong>MVP</strong><small>Beta with early users</small></div></label>
+                <label class="opt"><input type="radio" name="q10" value="3"><div><strong>Production</strong><small>Launched & scaling</small></div></label>
+              </div>
+            </div>
+            <!-- 11 -->
+            <div class="question">
+              <div class="qhead"><div class="title">11. How differentiated is your solution?</div><div class="area">Product</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q11" value="0"><div><strong>Undifferentiated</strong><small>Commodity features</small></div></label>
+                <label class="opt"><input type="radio" name="q11" value="1"><div><strong>Some differentiation</strong><small>Incremental improvements</small></div></label>
+                <label class="opt"><input type="radio" name="q11" value="2"><div><strong>Significant</strong><small>Clear product moat</small></div></label>
+                <label class="opt"><input type="radio" name="q11" value="3"><div><strong>Unique / defensible</strong><small>Hard to replicate</small></div></label>
+              </div>
+            </div>
+            <!-- 12 -->
+            <div class="question">
+              <div class="qhead"><div class="title">12. Intellectual property protection?</div><div class="area">Product</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q12" value="0"><div><strong>No IP strategy</strong><small>Nothing filed or protected</small></div></label>
+                <label class="opt"><input type="radio" name="q12" value="1"><div><strong>Trade secrets</strong><small>Basic protections</small></div></label>
+                <label class="opt"><input type="radio" name="q12" value="2"><div><strong>Trademarks / provisional patents</strong><small>Some filings</small></div></label>
+                <label class="opt"><input type="radio" name="q12" value="3"><div><strong>Granted patents / strong portfolio</strong><small>Enforceable IP</small></div></label>
+              </div>
+            </div>
+            <!-- 13 -->
+            <div class="question">
+              <div class="qhead"><div class="title">13. Freedom to Operate (FTO) analysis?</div><div class="area">Product</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q13" value="0"><div><strong>None</strong><small>No FTO analysis</small></div></label>
+                <label class="opt"><input type="radio" name="q13" value="1"><div><strong>Preliminary</strong><small>Internal review</small></div></label>
+                <label class="opt"><input type="radio" name="q13" value="2"><div><strong>Professional for key markets</strong><small>Scoped & documented</small></div></label>
+                <label class="opt"><input type="radio" name="q13" value="3"><div><strong>Comprehensive FTO</strong><small>Covering all target markets</small></div></label>
+              </div>
+            </div>
+            <!-- 14 -->
+            <div class="question">
+              <div class="qhead"><div class="title">14. Technical debt & scalability?</div><div class="area">Product</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q14" value="0"><div><strong>High debt</strong><small>Fragile & risky</small></div></label>
+                <label class="opt"><input type="radio" name="q14" value="1"><div><strong>Manageable with risk</strong><small>Some rework planned</small></div></label>
+                <label class="opt"><input type="radio" name="q14" value="2"><div><strong>Moderate</strong><small>Under control, roadmap in place</small></div></label>
+                <label class="opt"><input type="radio" name="q14" value="3"><div><strong>Low debt</strong><small>Designed to scale</small></div></label>
+              </div>
+            </div>
+            <!-- 15 -->
+            <div class="question">
+              <div class="qhead"><div class="title">15. Compliance & standards roadmap (legal/regulatory/tech)?</div><div class="area">Product</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q15" value="0"><div><strong>Unclear</strong><small>Key regulations unknown</small></div></label>
+                <label class="opt"><input type="radio" name="q15" value="1"><div><strong>Identified only</strong><small>No plan yet</small></div></label>
+                <label class="opt"><input type="radio" name="q15" value="2"><div><strong>Plan in place</strong><small>Milestones scheduled</small></div></label>
+                <label class="opt"><input type="radio" name="q15" value="3"><div><strong>Compliant</strong><small>Meets required standards</small></div></label>
+              </div>
+            </div>
+            <!-- 16 -->
+            <div class="question">
+              <div class="qhead"><div class="title">16. How defensible is your technological advantage?</div><div class="area">Product</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q16" value="0"><div><strong>Easy to copy</strong><small>Low switching cost</small></div></label>
+                <label class="opt"><input type="radio" name="q16" value="1"><div><strong>Some friction</strong><small>Process know-how</small></div></label>
+                <label class="opt"><input type="radio" name="q16" value="2"><div><strong>Hard to replicate</strong><small>Data, scale or access moat</small></div></label>
+                <label class="opt"><input type="radio" name="q16" value="3"><div><strong>Durable moat</strong><small>Network / IP / standards lock-in</small></div></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="nav-actions">
+            <button class="btn secondary" data-prev="team">← Back</button>
+            <button class="btn" data-next="market">Next: Market & Traction →</button>
+          </div>
+        </section>
+
+        <!-- MARKET -->
+        <section class="card step-pane hidden" id="step-market">
+          <h2>Market & Traction</h2>
+          <p class="lead">Growth, retention, unit economics & timing.</p>
+          <div class="alert" id="alert-market"></div>
+
+          <div class="qgroup">
+            <!-- 17 -->
+            <div class="question">
+              <div class="qhead"><div class="title">17. User/customer growth?</div><div class="area">Market</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q17" value="0"><div><strong>Pre-launch / none</strong><small>No customers yet</small></div></label>
+                <label class="opt"><input type="radio" name="q17" value="1"><div><strong>Slow</strong><small>< 5% MoM</small></div></label>
+                <label class="opt"><input type="radio" name="q17" value="2"><div><strong>Healthy</strong><small>5–15% MoM</small></div></label>
+                <label class="opt"><input type="radio" name="q17" value="3"><div><strong>Strong</strong><small>> 15% MoM sustained</small></div></label>
+              </div>
+            </div>
+            <!-- 18 -->
+            <div class="question">
+              <div class="qhead"><div class="title">18. Revenue growth rate?</div><div class="area">Market</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q18" value="0"><div><strong>No revenue</strong><small>Pre-income</small></div></label>
+                <label class="opt"><input type="radio" name="q18" value="1"><div><strong>Low</strong><small>< 5% MoM</small></div></label>
+                <label class="opt"><input type="radio" name="q18" value="2"><div><strong>Healthy</strong><small>5–15% MoM</small></div></label>
+                <label class="opt"><input type="radio" name="q18" value="3"><div><strong>Strong</strong><small>> 15% MoM sustained</small></div></label>
+              </div>
+            </div>
+            <!-- 19 -->
+            <div class="question">
+              <div class="qhead"><div class="title">19. Retention / engagement?</div><div class="area">Market</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q19" value="0"><div><strong>N/A</strong><small>Pre-users</small></div></label>
+                <label class="opt"><input type="radio" name="q19" value="1"><div><strong>Weak</strong><small>Short-term churn issues</small></div></label>
+                <label class="opt"><input type="radio" name="q19" value="2"><div><strong>OK</strong><small>Improving metrics</small></div></label>
+                <label class="opt"><input type="radio" name="q19" value="3"><div><strong>Strong</strong><small>Cohorts stable/growing</small></div></label>
+              </div>
+            </div>
+            <!-- 20 -->
+            <div class="question">
+              <div class="qhead"><div class="title">20. CAC vs LTV?</div><div class="area">Market</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q20" value="0"><div><strong>Unknown</strong><small>No data yet</small></div></label>
+                <label class="opt"><input type="radio" name="q20" value="1"><div><strong>Unfavorable</strong><small>LTV ≤ CAC</small></div></label>
+                <label class="opt"><input type="radio" name="q20" value="2"><div><strong>Borderline</strong><small>LTV ≈ 2× CAC</small></div></label>
+                <label class="opt"><input type="radio" name="q20" value="3"><div><strong>Attractive</strong><small>LTV ≥ 3× CAC</small></div></label>
+              </div>
+            </div>
+            <!-- 21 -->
+            <div class="question">
+              <div class="qhead"><div class="title">21. Market penetration (target segment)?</div><div class="area">Market</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q21" value="0"><div><strong>Too early</strong><small>No traction</small></div></label>
+                <label class="opt"><input type="radio" name="q21" value="1"><div><strong>Pilots</strong><small>Small base of adopters</small></div></label>
+                <label class="opt"><input type="radio" name="q21" value="2"><div><strong>Growing</strong><small>Meaningful foothold</small></div></label>
+                <label class="opt"><input type="radio" name="q21" value="3"><div><strong>Recognized</strong><small>Strong presence / share</small></div></label>
+              </div>
+            </div>
+            <!-- 22 -->
+            <div class="question">
+              <div class="qhead"><div class="title">22. TAM (Total Addressable Market) size?</div><div class="area">Market</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q22" value="0"><div><strong>Small</strong><small>< $100M</small></div></label>
+                <label class="opt"><input type="radio" name="q22" value="1"><div><strong>Medium</strong><small>$100M–$1B</small></div></label>
+                <label class="opt"><input type="radio" name="q22" value="2"><div><strong>Large</strong><small>$1B–$10B</small></div></label>
+                <label class="opt"><input type="radio" name="q22" value="3"><div><strong>Massive</strong><small>> $10B</small></div></label>
+              </div>
+            </div>
+            <!-- 23 -->
+            <div class="question">
+              <div class="qhead"><div class="title">23. Market timing / tailwinds?</div><div class="area">Market</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q23" value="0"><div><strong>Unfavorable</strong><small>Headwinds / regulation</small></div></label>
+                <label class="opt"><input type="radio" name="q23" value="1"><div><strong>Stable</strong><small>Limited momentum</small></div></label>
+                <label class="opt"><input type="radio" name="q23" value="2"><div><strong>Emerging</strong><small>Growing adoption</small></div></label>
+                <label class="opt"><input type="radio" name="q23" value="3"><div><strong>Hot</strong><small>Strong secular tailwinds</small></div></label>
+              </div>
+            </div>
+            <!-- 24 -->
+            <div class="question">
+              <div class="qhead"><div class="title">24. Entry barriers in your market?</div><div class="area">Market</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q24" value="0"><div><strong>Low</strong><small>Easy for competitors</small></div></label>
+                <label class="opt"><input type="radio" name="q24" value="1"><div><strong>Moderate</strong><small>Some frictions</small></div></label>
+                <label class="opt"><input type="radio" name="q24" value="2"><div><strong>High</strong><small>Capital/know-how hurdles</small></div></label>
+                <label class="opt"><input type="radio" name="q24" value="3"><div><strong>Very high</strong><small>Regulatory/data/network moats</small></div></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="nav-actions">
+            <button class="btn secondary" data-prev="product">← Back</button>
+            <button class="btn" data-next="business">Next: Business Model →</button>
+          </div>
+        </section>
+
+        <!-- BUSINESS MODEL -->
+        <section class="card step-pane hidden" id="step-business">
+          <h2>Business Model</h2>
+          <p class="lead">Repeatability, scalability, pricing, dependencies & partnerships.</p>
+          <div class="alert" id="alert-business"></div>
+
+          <div class="qgroup">
+            <!-- 25 -->
+            <div class="question">              
+              <div class="qhead"><div class="title">25. How structured and consistent is your process for gaining new customers or users?</div><div class="area">Business</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q25" value="0"><div><strong>No repeatable process</strong><small>Ad-hoc outreach only</small></div></label>
+                <label class="opt"><input type="radio" name="q25" value="1"><div><strong>Basic</strong><small>Some channels tried, inconsistent</small></div></label>
+                <label class="opt"><input type="radio" name="q25" value="2"><div><strong>Semi-repeatable</strong><small>Working playbooks but not yet reliable</small></div></label>
+                <label class="opt"><input type="radio" name="q25" value="3"><div><strong>Repeatable & scalable engine</strong><small>Clear funnel, targets and QA</small></div></label>
+              </div>
+            </div>
+            <!-- 26 -->
+            <div class="question">
+              <div class="qhead"><div class="title">26. How scalable is your business model and operations?</div><div class="area">Business</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q26" value="0"><div><strong>Not scalable</strong><small>Heavily manual / bespoke</small></div></label>
+                <label class="opt"><input type="radio" name="q26" value="1"><div><strong>Limited</strong><small>Some automation, resource-bound growth</small></div></label>
+                <label class="opt"><input type="radio" name="q26" value="2"><div><strong>Moderate</strong><small>Growth requires proportional resources</small></div></label>
+                <label class="opt"><input type="radio" name="q26" value="3"><div><strong>Highly scalable</strong><small>Systems/process scale with demand</small></div></label>
+              </div>
+            </div>
+            <!-- 27 -->
+            <div class="question">
+              <div class="qhead"><div class="title">27. How developed is your pricing strategy?</div><div class="area">Business</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q27" value="0"><div><strong>Undefined</strong><small>No pricing strategy</small></div></label>
+                <label class="opt"><input type="radio" name="q27" value="1"><div><strong>Exploratory</strong><small>Basic price list / guesses</small></div></label>
+                <label class="opt"><input type="radio" name="q27" value="2"><div><strong>Defined</strong><small>Tiers/packaging established</small></div></label>
+                <label class="opt"><input type="radio" name="q27" value="3"><div><strong>Optimized</strong><small>Value-based, tested & iterated</small></div></label>
+              </div>
+            </div>
+            <!-- 28 -->
+            <div class="question">
+              <div class="qhead"><div class="title">28. Single dependency risk (partner/platform/supplier)?</div><div class="area">Business</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q28" value="0"><div><strong>High risk</strong><small>Single point of failure, no mitigation</small></div></label>
+                <label class="opt"><input type="radio" name="q28" value="1"><div><strong>Under development</strong><small>Risks identified, plan pending</small></div></label>
+                <label class="opt"><input type="radio" name="q28" value="2"><div><strong>Partially mitigated</strong><small>Alternatives identified / partial redundancy</small></div></label>
+                <label class="opt"><input type="radio" name="q28" value="3"><div><strong>Diversified</strong><small>Redundant suppliers/partners</small></div></label>
+              </div>
+            </div>
+            <!-- 29 -->
+            <div class="question">
+              <div class="qhead"><div class="title">29. What quality of partnerships and suppliers do you have?</div><div class="area">Business</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q29" value="0"><div><strong>None</strong><small>No meaningful partners</small></div></label>
+                <label class="opt"><input type="radio" name="q29" value="1"><div><strong>Early contacts</strong><small>Non-strategic or informal</small></div></label>
+                <label class="opt"><input type="radio" name="q29" value="2"><div><strong>Strategic</strong><small>Active partners with some results</small></div></label>
+                <label class="opt"><input type="radio" name="q29" value="3"><div><strong>Strong ecosystem</strong><small>High-impact, performance-tracked</small></div></label>
+              </div>
+            </div>
+            <!-- 30 -->
+            <div class="question">
+              <div class="qhead"><div class="title">30. How developed are your customer success processes?</div><div class="area">Business</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q30" value="0"><div><strong>None</strong><small>No CS function</small></div></label>
+                <label class="opt"><input type="radio" name="q30" value="1"><div><strong>Under development</strong><small>Basic onboarding/support</small></div></label>
+                <label class="opt"><input type="radio" name="q30" value="2"><div><strong>Operational</strong><small>Playbooks & ticketing</small></div></label>
+                <label class="opt"><input type="radio" name="q30" value="3"><div><strong>Mature</strong><small>Health scores, QBRs, expansion motion</small></div></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="nav-actions">
+            <button class="btn secondary" data-prev="market">← Back</button>
+            <button class="btn" data-next="financials">Next: Financials →</button>
+          </div>
+        </section>
+
+        <!-- FINANCIALS -->
+        <section class="card step-pane hidden" id="step-financials">
+          <h2>Financials</h2>
+          <p class="lead">Reporting quality, revenue mix, runway, unit economics & fundraising readiness.</p>
+          <div class="alert" id="alert-financials"></div>
+
+          <div class="qgroup">
+            <!-- 31 -->
+            <div class="question">
+              <div class="qhead"><div class="title">31. What is the state of your finances and projections?</div><div class="area">Financials</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q31" value="0"><div><strong>No formal statements</strong><small>Basic cash tracking only</small></div></label>
+                <label class="opt"><input type="radio" name="q31" value="1"><div><strong>Limited</strong><small>Partial statements / inconsistent</small></div></label>
+                <label class="opt"><input type="radio" name="q31" value="2"><div><strong>Basic financials</strong><small>P&L / BS / CF prepared</small></div></label>
+                <label class="opt"><input type="radio" name="q31" value="3"><div><strong>Robust model</strong><small>Driver-based forecasts & scenarios</small></div></label>
+              </div>
+            </div>
+            <!-- 32 -->
+            <div class="question">
+              <div class="qhead"><div class="title">32. What portion of your revenue is recurring vs one-off?</div><div class="area">Financials</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q32" value="0"><div><strong>All/most one-off</strong><small>< 10% recurring</small></div></label>
+                <label class="opt"><input type="radio" name="q32" value="1"><div><strong>Some recurring</strong><small>~10–25% recurring</small></div></label>
+                <label class="opt"><input type="radio" name="q32" value="2"><div><strong>Mixed</strong><small>~25–60% recurring</small></div></label>
+                <label class="opt"><input type="radio" name="q32" value="3"><div><strong>Mostly recurring</strong><small>> 60% recurring</small></div></label>
+              </div>
+            </div>
+            <!-- 33 -->
+            <div class="question">
+              <div class="qhead"><div class="title">33. What are your unit economics like?</div><div class="area">Financials</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q33" value="0"><div><strong>Poor</strong><small>Negative with no path</small></div></label>
+                <label class="opt"><input type="radio" name="q33" value="1"><div><strong>Improving</strong><small>Negative but trending up</small></div></label>
+                <label class="opt"><input type="radio" name="q33" value="2"><div><strong>Near break-even</strong><small>Margins approaching target</small></div></label>
+                <label class="opt"><input type="radio" name="q33" value="3"><div><strong>Healthy</strong><small>Positive with buffer</small></div></label>
+              </div>
+            </div>
+            <!-- 34 -->
+            <div class="question">
+              <div class="qhead"><div class="title">34. What is your burn rate and runway situation?</div><div class="area">Financials</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q34" value="0"><div><strong>Critical</strong><small>< 3 months runway</small></div></label>
+                <label class="opt"><input type="radio" name="q34" value="1"><div><strong>Short</strong><small>3–6 months</small></div></label>
+                <label class="opt"><input type="radio" name="q34" value="2"><div><strong>Moderate</strong><small>6–12 months</small></div></label>
+                <label class="opt"><input type="radio" name="q34" value="3"><div><strong>Comfortable</strong><small>> 12 months / breakeven</small></div></label>
+              </div>
+            </div>
+            <!-- 35 -->
+            <div class="question">
+              <div class="qhead"><div class="title">35. How prepared are you for your next funding round?</div><div class="area">Financials</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q35" value="0"><div><strong>Not planning</strong><small>No fundraising intent</small></div></label>
+                <label class="opt"><input type="radio" name="q35" value="1"><div><strong>Unprepared</strong><small>No plan or materials</small></div></label>
+                <label class="opt"><input type="radio" name="q35" value="2"><div><strong>Preparing</strong><small>Narrative & materials in draft</small></div></label>
+                <label class="opt"><input type="radio" name="q35" value="3"><div><strong>Ready</strong><small>Data room & target list ready</small></div></label>
+              </div>
+            </div>
+            <!-- 36 -->
+            <div class="question">
+              <div class="qhead"><div class="title">36. What access do you have to relevant investors?</div><div class="area">Financials</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q36" value="0"><div><strong>None</strong><small>No network or leads</small></div></label>
+                <label class="opt"><input type="radio" name="q36" value="1"><div><strong>Limited</strong><small>A few cold/outbound options</small></div></label>
+                <label class="opt"><input type="radio" name="q36" value="2"><div><strong>Warm intros</strong><small>Some relevant contacts</small></div></label>
+                <label class="opt"><input type="radio" name="q36" value="3"><div><strong>Active relationships</strong><small>Multiple engaged investors</small></div></label>
+              </div>
+            </div>
+            <!-- 37 -->
+            <div class="question">
+              <div class="qhead"><div class="title">37. What is your previous funding history?</div><div class="area">Financials</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q37" value="0"><div><strong>None</strong><small>Bootstrapped only</small></div></label>
+                <label class="opt"><input type="radio" name="q37" value="1"><div><strong>Pre-seed / grants</strong><small>Friends & family / small grants</small></div></label>
+                <label class="opt"><input type="radio" name="q37" value="2"><div><strong>Seed</strong><small>Institutional or notable angels</small></div></label>
+                <label class="opt"><input type="radio" name="q37" value="3"><div><strong>Multiple rounds</strong><small>Follow-ons / non-dilutive</small></div></label>
+              </div>
+            </div>
+            <!-- 38 -->
+            <div class="question">
+              <div class="qhead"><div class="title">38. How clear are you on the amount of capital needed and its use?</div><div class="area">Financials</div></div>
+              <div class="qbody opts">
+                <label class="opt"><input type="radio" name="q38" value="0"><div><strong>Unclear</strong><small>No quantified needs</small></div></label>
+                <label class="opt"><input type="radio" name="q38" value="1"><div><strong>Rough estimate</strong><small>High-level uses</small></div></label>
+                <label class="opt"><input type="radio" name="q38" value="2"><div><strong>Clear ask</strong><small>Defined use of funds</small></div></label>
+                <label class="opt"><input type="radio" name="q38" value="3"><div><strong>Staged plan</strong><small>Milestone-linked tranches</small></div></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="nav-actions">
+            <button class="btn secondary" data-prev="business">← Back</button>
+            <button class="btn" data-next="dashboard">Finish & View Results →</button>
+          </div>
+        </section>
+
+        <!-- DASHBOARD -->
+        <section class="card step-pane hidden" id="step-dashboard">
+          <h2>Results Dashboard</h2>
+          <p class="lead">Your Investor Readiness profile across key areas. All scores are percentages of the maximum for each area.</p>
+
+          <div class="summary">
+            <div class="zone" id="zoneSummary">
+              <span class="badge" id="zoneBadge">ZONE</span>
+              <div>
+                <div style="font-weight:700;font-size:18px">Overall Readiness: <span id="overallPct">0%</span></div>
+                <div class="hint">Answered <span id="answeredCount">0</span> / 38 questions • <span id="zoneText">—</span></div>
+              </div>
+            </div>
+
+            <div class="kpis">
+              <div class="kpi"><div><small>Team & Org</small><div class="v" id="kpiTeam">0%</div></div><div>9Q</div></div>
+              <div class="kpi"><div><small>Product & Tech</small><div class="v" id="kpiProduct">0%</div></div><div>7Q</div></div>
+              <div class="kpi"><div><small>Market & Traction</small><div class="v" id="kpiMarket">0%</div></div><div>8Q</div></div>
+              <div class="kpi"><div><small>Business Model</small><div class="v" id="kpiBusiness">0%</div></div><div>6Q</div></div>
+              <div class="kpi"><div><small>Financials</small><div class="v" id="kpiFinancials">0%</div></div><div>8Q</div></div>
+            </div>
+          </div>
+          <!-- Replaced charts with per-area gauges -->
+          <div class="gauge-grid" id="gaugeGrid">
+            <div class="card">
+            <h3>Team and Organization</h3>
+            <canvas id="gaugeTeam" height="180"></canvas>
+            </div>
+            <div class="card">
+            <h3>Product & Technology</h3>
+            <canvas id="gaugeProduct" height="180"></canvas>
+            </div>
+            <div class="card">
+            <h3>Market & Traction</h3>
+            <canvas id="gaugeMarket" height="180"></canvas>
+            </div>
+            <div class="card">
+            <h3>Business Model</h3>
+            <canvas id="gaugeBusiness" height="180"></canvas>
+            </div>
+            <div class="card">
+            <h3>Financials</h3>
+            <canvas id="gaugeFinancials" height="180"></canvas>
+            </div>
+          </div>
+
+          <table class="area-table">
+            <thead>
+              <tr><th>Area</th><th>Score</th><th>Zone</th></tr>
+            </thead>
+            <tbody id="areaRows"></tbody>
+          </table>
+
+          <div class="actions">
+            <button class="btn" id="print2">Print / Save PDF</button>
+            <button class="btn secondary" id="save2">Save progress</button>
+            <button class="btn ghost" id="exportJson">Export JSON</button>
+            <button class="btn warn" id="reset2">Reset</button>
+          </div>
+          <div class="footer-note">This tool highlights strengths and gaps so you can craft a credible plan with investors. Investors often back teams outside the “Confident” zone when risks are known and mitigated with intent.</div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const TOTAL_Q = 38;
+      const groups = {
+        team:       { range:[1,9],   label:"Team & Organization", max: 9*3 },
+        product:    { range:[10,16], label:"Product & Technology", max: 7*3 },
+        market:     { range:[17,24], label:"Market & Traction", max: 8*3 },
+        business:   { range:[25,30], label:"Business Model", max: 6*3 },
+        financials: { range:[31,38], label:"Financials", max: 8*3 },
+      };
+
+      const $ = (sel, all=false) => all ? Array.from(document.querySelectorAll(sel)) : document.querySelector(sel);
+      const stepsOrder = ["team","product","market","business","financials","dashboard"];
+
+      // Sidebar step click
+      $("#steps", true).forEach?.(()=>{});
+      $("#steps").addEventListener("click", (e)=>{
+        const step = e.target.closest(".step")?.dataset.step;
+        if(!step) return;
+        if(step==="dashboard"){
+          // Require all questions
+          if(countAnswered() < TOTAL_Q){
+            const firstMissingStep = firstIncompleteStep();
+            showStep(firstMissingStep);
+            showAlert(firstMissingStep, "Please answer all questions in this section to view your results.");
+            return;
+          }
+          computeAndRender();
+        }
+        showStep(step);
+      });
+
+      // Next/Prev buttons
+      document.body.addEventListener("click", (e)=>{
+        const btn = e.target.closest("button[data-next],button[data-prev]");
+        if(!btn) return;
+        const next = btn.dataset.next;
+        const prev = btn.dataset.prev;
+        const currentStep = currentVisibleStep();
+        if(next){
+          if(next==="dashboard"){
+            if(countAnswered() < TOTAL_Q){
+              const firstMissingStep = firstIncompleteStep();
+              showStep(firstMissingStep);
+              showAlert(firstMissingStep, "Please answer all 38 questions to view your dashboard.");
+              return;
+            }
+            computeAndRender();
+          }else{
+            // validate current step before moving forward
+            if(!validateStep(currentStep)) return;
+          }
+          showStep(next);
+        }else if(prev){
+          showStep(prev);
+        }
+      });
+
+      // Top controls
+      $("#toResults").addEventListener("click", ()=>{
+        if(countAnswered() < TOTAL_Q){
+          const firstMissingStep = firstIncompleteStep();
+          showStep(firstMissingStep);
+          showAlert(firstMissingStep, "Please answer all 38 questions to view your dashboard.");
+          return;
+        }
+        computeAndRender();
+        showStep("dashboard");
+      });
+      $("#save").addEventListener("click", ()=>{ saveProgress(); flashSaved("#save"); });
+      $("#save2").addEventListener("click", ()=>{ saveProgress(); flashSaved("#save2"); });
+      $("#reset,#reset2").addEventListener("click", ()=>{
+        if(confirm("Clear all answers and start over?")){
+          localStorage.removeItem("irsc-answers-v1");
+          $("input[type=radio]", true).forEach(r=>{ r.checked=false; });
+          updateProgress();
+          showStep("team");
+        }
+      });
+      $("#print,#print2").addEventListener("click", ()=>window.print());
+      $("#exportJson").addEventListener("click", exportJSON);
+
+      // Auto-save on change + progress
+      document.body.addEventListener("change", (e)=>{
+        const r = e.target;
+        if(r && r.matches('input[type="radio"]')){
+          updateProgress();
+          autoSave();
+        }
+      });
+
+      // Restore saved state
+      restoreProgress();
+      updateProgress();
+
+      // Buttons UX
+      function flashSaved(sel){
+        const btn = $(sel);
+        const old = btn.textContent;
+        btn.textContent = "Saved ✓";
+        setTimeout(()=>btn.textContent = old, 1200);
+      }
+
+      function autoSave(){
+        // Autosave quietly
+        const data = collectAnswers();
+        localStorage.setItem("irsc-answers-v1", JSON.stringify({ answers: data, ts: Date.now() }));
+      }
+
+      function saveProgress(){
+        const data = collectAnswers();
+        localStorage.setItem("irsc-answers-v1", JSON.stringify({ answers: data, ts: Date.now() }));
+      }
+
+      function restoreProgress(){
+        try{
+          const raw = localStorage.getItem("irsc-answers-v1");
+          if(!raw) return;
+          const {answers} = JSON.parse(raw);
+          for(const k in answers){
+            const v = answers[k];
+            const input = document.querySelector(`input[name="${k}"][value="${v}"]`);
+            if(input) input.checked = true;
+          }
+        }catch(e){}
+      }
+
+      function collectAnswers(){
+        const data = {};
+        for(let i=1;i<=TOTAL_Q;i++){
+          const checked = document.querySelector(`input[name="q${i}"]:checked`);
+          if(checked) data[`q${i}`] = +checked.value;
+        }
+        return data;
+      }
+
+      function countAnswered(){
+        return $("input[type=radio]:checked", true).length;
+      }
+
+      function firstIncompleteStep(){
+        for(const key of ["team","product","market","business","financials"]){
+          const {range:[a,b]} = groups[key];
+          let answered = 0;
+          for(let i=a;i<=b;i++){
+            if(document.querySelector(`input[name="q${i}"]:checked`)) answered++;
+          }
+          const total = b-a+1;
+          if(answered<total) return key;
+        }
+        return "team";
+      }
+
+      function validateStep(step){
+        clearAlert(step);
+        const {range:[a,b]} = groups[step] || {};
+        if(!a) return true; // dashboard
+        let answered = 0;
+        for(let i=a;i<=b;i++){
+          if(document.querySelector(`input[name="q${i}"]:checked`)) answered++;
+        }
+        const total = b-a+1;
+        if(answered < total){
+          showAlert(step, `You have answered ${answered}/${total}. Please complete all questions to continue.`);
+          return false;
+        }
+        return true;
+      }
+
+      function showAlert(step, msg){
+        const el = document.getElementById(`alert-${step}`);
+        if(!el) return;
+        el.textContent = msg;
+        el.style.display = "block";
+        el.scrollIntoView({behavior:"smooth", block:"nearest"});
+      }
+      function clearAlert(step){
+        const el = document.getElementById(`alert-${step}`);
+        if(el){ el.textContent = ""; el.style.display = "none"; }
+      }
+
+      function currentVisibleStep(){
+        for(const s of stepsOrder){
+          if(!document.getElementById(`step-${s}`).classList.contains("hidden")) return s;
+        }
+        return "team";
+      }
+
+      function showStep(step){
+        stepsOrder.forEach(s=>{
+          const pane = document.getElementById(`step-${s}`);
+          if(pane) pane.classList.toggle("hidden", s!==step);
+        });
+        // Sidebar active
+        $(".step", true).forEach(node=> node.classList.toggle("active", node.dataset.step===step));
+        window.scrollTo({top:0, behavior:"smooth"});
+      }
+
+      function updateProgress(){
+        const answered = countAnswered();
+        const pct = Math.round(100*answered/TOTAL_Q);
+        $("#progressBar").style.width = pct + "%";
+        $("#progressText").textContent = `${answered} / ${TOTAL_Q} answered`;
+      }
+
+      // Scoring
+      function computeAndRender(){
+        const sums = {};
+        let total = 0;
+        let maxTotal = 0;
+
+        for(const key in groups){
+          const {range:[a,b], max} = groups[key];
+          let s = 0;
+          for(let i=a;i<=b;i++){
+            const v = +document.querySelector(`input[name="q${i}"]:checked`)?.value || 0;
+            s += v;
+          }
+          sums[key] = { sum: s, pct: Math.round(100 * s / max), max };
+          total += s;
+          maxTotal += max;
+        }
+
+        const overallPct = Math.round(100 * total / maxTotal);
+        $("#overallPct").textContent = overallPct + "%";
+        $("#answeredCount").textContent = countAnswered();
+
+        // Zone badge
+        const {name, cls, explain} = zoneFor(overallPct);
+        const badge = $("#zoneBadge");
+        badge.textContent = name.toUpperCase();
+        badge.className = "badge " + cls;
+        $("#zoneText").textContent = explain;
+
+        // KPIs
+        $("#kpiTeam").textContent = sums.team.pct + "%";
+        $("#kpiProduct").textContent = sums.product.pct + "%";
+        $("#kpiMarket").textContent = sums.market.pct + "%";
+        $("#kpiBusiness").textContent = sums.business.pct + "%";
+        $("#kpiFinancials").textContent = sums.financials.pct + "%";
+
+        // Area rows
+        const tbody = $("#areaRows");
+        tbody.innerHTML = "";
+        for(const key of ["team","product","market","business","financials"]){
+          const row = document.createElement("tr");
+          const z = zoneFor(sums[key].pct);
+          row.innerHTML = `
+            <td>${groups[key].label}</td>
+            <td>${sums[key].sum} / ${groups[key].max} (${sums[key].pct}%)</td>
+            <td><span class="badge ${z.cls}">${z.name}</span></td>
+          `;
+          tbody.appendChild(row);
+        }
+
+        renderCharts(overallPct, [
+          sums.team.pct, sums.product.pct, sums.market.pct, sums.business.pct, sums.financials.pct
+        ]);
+      }
+
+      function zoneFor(p){
+        if(p>=66) return {name:"Confident", cls:"conf", explain:"In the Confident Zone (66–100%). Strong signals for investors."};
+        if(p>=51) return {name:"Progressing", cls:"prog", explain:"In the Progressing Zone (51–65%). Good momentum—show the plan."};
+        if(p>=36) return {name:"Emerging", cls:"emer", explain:"In the Emerging Zone (36–50%). Early but promising—de-risk key areas."};
+        return {name:"Foundation", cls:"foun", explain:"In the Foundation Zone (0–35%). Focus on fundamentals and clarity."};
+      }
+
+      // Charts
+      let chartOverall, chartRadar, chartBars;
+      function cssVar(name){
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      }
+
+      function renderCharts(overall, areaPcts){
+        const cBrand = cssVar("--brand") || "#5aa2ff";
+        const cBrand2= cssVar("--brand-2") || "#8ad3ff";
+        const cAccent= cssVar("--accent") || "#7c9cff";
+        const cText  = cssVar("--text") || "#eaf1ff";
+        const cSurface = cssVar("--surface") || "#121831";
+        const cChip = cssVar("--chip") || "#172246";
+
+        // Overall doughnut (with center label)
+        if(chartOverall) chartOverall.destroy();
+        const ctxO = document.getElementById("chartOverall");
+        const rem = 100 - overall;
+        const centerText = {
+          id: 'centerText',
+          afterDatasetsDraw(chart, args, pluginOptions) {
+            const {ctx, chartArea:{width, height}} = chart;
+            ctx.save();
+            ctx.fillStyle = cText;
+            ctx.font = '700 32px Inter, system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(overall + '%', chart.getDatasetMeta(0).data[0].x, chart.getDatasetMeta(0).data[0].y);
+          }
+        };
+        chartOverall = new Chart(ctxO, {
+          type: 'doughnut',
+          data: {
+            labels: ['Readiness','Remaining'],
+            datasets: [{
+              data: [overall, rem],
+              backgroundColor: [cBrand, cChip],
+              borderColor: [cSurface, cSurface],
+              borderWidth: 2,
+              hoverOffset: 4
+            }]
+          },
+          options: {
+            responsive: true,
+            cutout: '68%',
+            plugins: {
+              legend: { display: true, labels:{ color: cText } },
+              tooltip: { enabled: true }
+            }
+          },
+          plugins: [centerText]
+        });
+
+        // Radar by area
+        if(chartRadar) chartRadar.destroy();
+        const ctxR = document.getElementById("chartRadar");
+        chartRadar = new Chart(ctxR, {
+          type: 'radar',
+          data: {
+            labels: ['Team','Product','Market','Business','Financials'],
+            datasets: [{
+              label: 'Area %',
+              data: areaPcts,
+              backgroundColor: hexToRgba(cBrand, .18),
+              borderColor: cBrand2,
+              pointBackgroundColor: cAccent
+            }]
+          },
+          options: {
+            responsive: true,
+            scales: {
+              r: {
+                angleLines: { color: hexToRgba(cText,.12) },
+                grid: { color: hexToRgba(cText,.12) },
+                suggestedMin: 0, suggestedMax: 100,
+                ticks: { color: hexToRgba(cText,.65), showLabelBackdrop:false },
+                pointLabels: { color: cText }
+              }
+            },
+            plugins: { legend: { labels:{ color: cText } } }
+          }
+        });
+
+        // Bars per area
+        if(chartBars) chartBars.destroy();
+        const ctxB = document.getElementById("chartBars");
+        chartBars = new Chart(ctxB, {
+          type: 'bar',
+          data: {
+            labels: ['Team','Product','Market','Business','Financials'],
+            datasets: [{
+              label: 'Score (%)',
+              data: areaPcts,
+              backgroundColor: [cBrand, cBrand, cBrand, cBrand, cBrand],
+              borderColor: cSurface,
+              borderWidth: 1
+            }]
+          },
+          options: {
+            responsive: true,
+            scales: {
+              x: { ticks: { color: cText }, grid: { color: hexToRgba(cText,.1) } },
+              y: { ticks: { color: cText, callback:(v)=> v+'%' }, grid: { color: hexToRgba(cText,.1) }, suggestedMax: 100 }
+            },
+            plugins: { legend: { labels:{ color: cText } }, tooltip:{ enabled:true } }
+          }
+        });
+      }
+
+      function hexToRgba(hex, alpha){
+        // Accepts "#rrggbb" or "rgb(...)"
+        if(!hex) return `rgba(122,168,255,${alpha})`;
+        if(hex.startsWith("rgb")) return hex.replace("rgb","rgba").replace(")", `, ${alpha})`);
+        const m = hex.replace("#","").trim();
+        const r = parseInt(m.substring(0,2),16);
+        const g = parseInt(m.substring(2,4),16);
+        const b = parseInt(m.substring(4,6),16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      function exportJSON(){
+        const answers = collectAnswers();
+        const payload = {
+          meta: { tool:"IRSc", version:"1.0", exportedAt: new Date().toISOString() },
+          answers,
+          scores: (()=> {
+            // recompute like computeAndRender but return json
+            const res = {};
+            let total=0, maxTotal=0;
+            for(const k in groups){
+              const {range:[a,b], max, label} = groups[k];
+              let s=0;
+              for(let i=a;i<=b;i++){
+                s += +document.querySelector(`input[name="q${i}"]:checked`)?.value || 0;
+              }
+              res[k] = { label, sum:s, max, pct: Math.round(100*s/max) };
+              total+=s; maxTotal+=max;
+            }
+            res.overall = { sum: total, max: maxTotal, pct: Math.round(100*total/maxTotal) };
+            return res;
+          })()
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "irsc-results.json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+    })();
+  </script>
+</body>
+</html>
